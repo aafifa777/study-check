@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Диагностика знаний ОГЭ / ЕГЭ</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --danger-bg: #fef2f2;
+            --danger-text: #b91c1c;
+            --success-bg: #f0fdf4;
+            --success-text: #15803d;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 16px; }
+        .container { background: var(--card-bg); width: 100%; max-width: 540px; border-radius: 24px; padding: 32px 24px; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05); border: 1px solid var(--border); text-align: center; }
+        .logo-placeholder { width: 84px; height: 84px; margin: 0 auto 20px; border-radius: 20px; background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: 800; font-size: 14px; letter-spacing: 1px; }
+        h1 { font-size: 24px; font-weight: 800; margin-bottom: 8px; line-height: 1.2; }
+        p.subtitle { color: var(--text-muted); font-size: 15px; margin-bottom: 28px; line-height: 1.5; }
+        .btn-grid { display: flex; flex-direction: column; gap: 12px; }
+        .btn { background: var(--primary); color: white; border: none; padding: 16px 20px; border-radius: 16px; font-size: 17px; font-weight: 600; cursor: pointer; transition: all 0.2s; width: 100%; }
+        .btn:hover { background: var(--primary-hover); }
+        .btn-outline { background: white; color: var(--text); border: 2px solid var(--border); }
+        .btn-outline:hover { border-color: var(--primary); background: #f5f3ff; color: var(--primary); }
+        .btn-back { background: transparent; color: var(--text-muted); border: none; font-size: 14px; font-weight: 600; cursor: pointer; margin-bottom: 16px; display: inline-flex; align-items: center; gap: 6px; }
+        .hidden { display: none !important; }
+        .progress-bar { width: 100%; height: 8px; background: var(--border); border-radius: 99px; margin-bottom: 20px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--primary); width: 0%; transition: width 0.3s ease; }
+        .topic-badge { display: inline-block; background: #eef2ff; color: var(--primary); font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 99px; margin-bottom: 12px; }
+        .question-text { font-size: 18px; font-weight: 700; margin-bottom: 24px; text-align: left; line-height: 1.4; }
+        .option-btn { background: white; color: var(--text); border: 2px solid var(--border); padding: 14px 16px; border-radius: 14px; font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; width: 100%; }
+        .option-btn:hover { border-color: var(--primary); background: #f8fafc; }
+        .score-circle { font-size: 36px; font-weight: 800; color: var(--primary); margin: 12px 0; }
+        .result-box { text-align: left; background: var(--danger-bg); border: 1px solid #fecaca; border-radius: 16px; padding: 16px; margin: 20px 0; }
+        .result-box.perfect { background: var(--success-bg); border-color: #bbf7d0; color: var(--success-text); }
+        .result-box h3 { font-size: 16px; color: var(--danger-text); margin-bottom: 10px; }
+        .weak-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+        .weak-item { font-size: 14px; color: #7f1d1d; background: white; padding: 10px 12px; border-radius: 10px; border: 1px solid #fee2e2; }
+        .card-tag { font-weight: 700; color: var(--primary); }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div id="screen-home">
+        <div class="logo-placeholder">ЛОГОТИП</div>
+        <h1>Проверь готовность к экзамену</h1>
+        <p class="subtitle">Пройди экспресс-диагностику, узнай свои слабые темы и получи список карточек для повторения.</p>
+        <div class="btn-grid">
+            <button class="btn" onclick="selectExam('OGE')">ОГЭ (9 класс)</button>
+            <button class="btn btn-outline" onclick="selectExam('EGE')">ЕГЭ (11 класс)</button>
+        </div>
+    </div>
+    <div id="screen-subjects" class="hidden">
+        <button class="btn-back" onclick="goHome()">← Назад к выбору экзамена</button>
+        <h1 id="exam-title">Предметы ОГЭ</h1>
+        <p class="subtitle">Выбери предмет, чтобы начать тест из 10 заданий</p>
+        <div id="subjects-list" class="btn-grid"></div>
+    </div>
+    <div id="screen-quiz" class="hidden">
+        <div style="text-align: left;"><button class="btn-back" onclick="backToSubjects()">← Выйти из теста</button></div>
+        <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+        <div style="text-align: left;"><span id="q-topic" class="topic-badge">Тема</span></div>
+        <div id="q-text" class="question-text">Текст вопроса</div>
+        <div id="q-options" class="btn-grid"></div>
+    </div>
+    <div id="screen-result" class="hidden">
+        <div class="logo-placeholder" style="width: 64px; height: 64px; font-size: 24px;">🎯</div>
+        <h1>Диагностика завершена!</h1>
+        <div id="score-display" class="score-circle">0 / 10</div>
+        <p class="subtitle" id="result-comment">Твой персональный разбор готов</p>
+        <div id="weak-topics-container" class="result-box"></div>
+        <div class="btn-grid"><button class="btn" onclick="goHome()">На главный экран</button></div>
+    </div>
+</div>
+<script>
+const quizData = {
+    OGE: {
+        title: "ОГЭ (9 класс)",
+        subjects: {
+            "Математика": [
+                { topic: "Числа и вычисления", card: "Карточка №1", question: "Найдите значение выражения: 3/4 + 1/5 · 2,5", options: ["2,375", "1,25", "0,8", "Не знаю / Затрудняюсь"], correct: 1 },
+                { topic: "Степени и корни", card: "Карточка №2", question: "Вычислите значение выражения: √(16 · 0,25) + 2³", options: ["12", "8,5", "10", "Не знаю / Затрудняюсь"], correct: 2 },
+                { topic: "Квадратные уравнения", card: "Карточка №3", question: "Решите уравнение: x² - 5x + 6 = 0. Укажите больший корень.", options: ["3", "2", "-3", "Не знаю / Затрудняюсь"], correct: 0 },
+                { topic: "Теория вероятностей", card: "Карточка №4", question: "В тарелке 12 пирожков: 5 с мясом, 4 с капустой и 3 с вишней. Найдите вероятность выбрать пирожок с вишней.", options: ["0,3", "0,25", "0,75", "Не знаю / Затрудняюсь"], correct: 1 },
+                { topic: "Линейные неравенства", card: "Карточка №5", question: "Укажите наибольшее целое решение неравенства: 3x - 7 < 5", options: ["4", "5", "3", "Не знаю / Затрудняюсь"], correct: 2 },
+		                { topic: "Графики функций", card: "Карточка №6", question: "Куда направлены ветви параболы y = -2x² + 4x - 1 и где она пересекает ось Y?", options: ["Вверх, в (0; -1)", "Вниз, в (0; -1)", "Вниз, в (0; 4)", "Не знаю / Затрудняюсь"], correct: 1 },
+                { topic: "Арифметическая прогрессия", card: "Карточка №7", question: "В первом ряду 20 мест, в каждом следующем на 2 больше. Сколько мест в 6-м ряду?", options: ["30", "32", "28", "Не знаю / Затрудняюсь"], correct: 0 },
+                { topic: "Теорема Пифагора", card: "Карточка №8", question: "Катеты прямоугольного треугольника равны 6 см и 8 см. Чему равна гипотенуза?", options: ["14 см", "48 см", "10 см", "Не знаю / Затрудняюсь"], correct: 2 },
+                { topic: "Площади фигур", card: "Карточка №9", question: "Основания трапеции 4 см и 10 см, высота 5 см. Найдите площадь трапеции.", options: ["70 см²", "35 см²", "200 см²", "Не знаю / Затрудняюсь"], correct: 1 },
+                { topic: "Окружность и углы", card: "Карточка №10", question: "Вписанный угол опирается на дугу 84°. Чему равен этот угол?", options: ["84°", "168°", "42°", "Не знаю / Затрудняюсь"], correct: 2 }
+            ],
+            "Физика": [
+                { topic: "Равномерное движение", card: "Карточка №1", question: "Скорость автомобиля 72 км/ч. Выразите её в м/с.", options: ["7,2 м/с", "20 м/с", "259,2 м/с", "Не знаю / Затрудняюсь"], correct: 1 },
+                { topic: "Законы Ньютона", card: "Карточка №2", question: "С каким ускорением движется тело массой 4 кг под действием силы 12 Н?", options: ["48 м/с²", "0,33 м/с²", "3 м/с²", "Не знаю / Затрудняюсь"], correct: 2 },
+                { topic: "Давление жидкостей", card: "Карточка №3", question: "Как изменится давление на дно сосуда, если высоту столба жидкости увеличить в 2 раза?", options: ["Увеличится в 2 раза", "Уменьшится в 2 раза", "Не изменится", "Не знаю / Затрудняюсь"], correct: 0 },
+                { topic: "Закон Архимеда", card: "Карточка №4", question: "Кубик погрузили в воду (1000 кг/м³), затем в керосин (800 кг/м³). Где выталкивающая сила больше?", options: ["В керосине", "В воде", "Одинакова", "Не знаю / Затрудняюсь"], correct: 1 },
+                { topic: "Агрегатные состояния", card: "Карточка №5", question: "Переход жидкости в газ при любой температуре называется...", options: ["Кипение", "Конденсация", "Испарение", "Не знаю / Затрудняюсь"], correct: 2 },
+                { topic: "Закон Ома", card: "Карточка №6", question: "Напряжение 15 В, сопротивление 5 Ом. Чему равна сила тока?", options: ["75 А", "3 А", "0,33 А", "Не знаю / Затрудняюсь"], correct: 1 },
+                { topic: "Соединение проводников", card: "Карточка №7", question: "Резисторы 4 Ом и 6 Ом соединены последовательно. Чему равно общее сопротивление?", options: ["10 Ом", "2,4 Ом", "2 Ом", "Не знаю / Затрудняюсь"], correct: 0 },
+                { topic: "Магнитное поле", card: "Карточка №8", question: "Вокруг каких зарядов существует магнитное поле?", options: ["Вокруг неподвижных", "Вокруг любых", "Только вокруг движущихся", "Не знаю / Затрудняюсь"], correct: 2 },
+                { topic: "Оптические явления", card: "Карточка №9", question: "Угол падения луча на зеркало 35°. Чему равен угол между падающим и отражённым лучами?", options: ["35°", "70°", "55°", "Не знаю / Затрудняюсь"], correct: 1 },
+                { topic: "Строение атома", card: "Карточка №10", question: "Сколько нейтронов в ядре атома лития ₃⁷Li?", options: ["3", "7", "4", "Не знаю / Затрудняюсь"], correct: 2 }
+            ]
+        }
+    },
+    EGE: { title: "ЕГЭ (11 класс)", subjects: {} }
+};
+
+let currentExam = '', currentSubject = '', currentQuestions = new Array(), currentIndex = 0, score = 0, mistakes = new Array();
+
+function hideAllScreens() {
+    ['screen-home', 'screen-subjects', 'screen-quiz', 'screen-result'].forEach(id => document.getElementById(id).classList.add('hidden'));
+}
+function goHome() { hideAllScreens(); document.getElementById('screen-home').classList.remove('hidden'); }
+
+function selectExam(examKey) {
+    currentExam = examKey;
+    const examObj = quizData[examKey];
+    document.getElementById('exam-title').innerText = examObj.title;
+    const list = document.getElementById('subjects-list');
+    list.innerHTML = '';
+    const subjectNames = Object.keys(examObj.subjects);
+    if (subjectNames.length === 0) {
+        list.innerHTML = '<p style="color: #64748b; padding: 20px 0;">Тесты для этого раздела появятся совсем скоро! Пока доступны тесты для ОГЭ.</p>';
+    } else {
+        subjectNames.forEach(subj => {
+            const btn = document.createElement('button');
+            btn.className = 'btn btn-outline';
+            btn.innerText = subj;
+            btn.onclick = () => startQuiz(subj);
+            list.appendChild(btn);
+        });
+    }
+    hideAllScreens();
+    document.getElementById('screen-subjects').classList.remove('hidden');
+}
+
+function backToSubjects() { selectExam(currentExam); }
+
+function startQuiz(subjectName) {
+    currentSubject = subjectName;
+    currentQuestions = quizData[currentExam].subjects[subjectName];
+    currentIndex = 0; score = 0; mistakes = new Array();
+    hideAllScreens();
+    document.getElementById('screen-quiz').classList.remove('hidden');
+    renderQuestion();
+}
+
+function renderQuestion() {
+    const q = currentQuestions[currentIndex];
+    document.getElementById('progress-fill').style.width = ((currentIndex / currentQuestions.length) * 100) + '%';
+    document.getElementById('q-topic').innerText = `Вопрос ${currentIndex + 1} из ${currentQuestions.length} • ${q.topic}`;
+    document.getElementById('q-text').innerText = q.question;
+    const optionsContainer = document.getElementById('q-options');
+    optionsContainer.innerHTML = '';
+    let answerIndices = new Array(0, 1, 2);
+    answerIndices.sort(() => Math.random() - 0.5);
+    answerIndices.push(3);
+    answerIndices.forEach(idx => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.innerText = q.options[idx];
+        btn.onclick = () => handleAnswer(idx);
+        optionsContainer.appendChild(btn);
+    });
+}
+
+function handleAnswer(selectedIndex) {
+    const q = currentQuestions[currentIndex];
+    if (selectedIndex === q.correct) { score++; } else { mistakes.push({ topic: q.topic, card: q.card }); }
+    currentIndex++;
+    if (currentIndex < currentQuestions.length) { renderQuestion(); } else { showResult(); }
+}
+
+function showResult() {
+    hideAllScreens();
+    document.getElementById('screen-result').classList.remove('hidden');
+    document.getElementById('score-display').innerText = `${score} / ${currentQuestions.length}`;
+    const container = document.getElementById('weak-topics-container');
+    if (mistakes.length === 0) {
+        container.className = 'result-box perfect';
+        container.innerHTML = '<strong>Идеальный результат!</strong> Ты уверенно знаешь все базовые темы по этому предмету.';
+    } else {
+        container.className = 'result-box';
+        let html = '<h3>Твои слабые места (рекомендуем повторить):</h3><ul class="weak-list">';
+        mistakes.forEach(m => { html += `<li class="weak-item">• <strong>${m.topic}</strong> — смотри <span class="card-tag">${m.card}</span> из набора</li>`; });
+        html += '</ul>';
+        container.innerHTML = html;
+    }
+}
+</script>
+</body>
+</html>
